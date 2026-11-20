@@ -1,47 +1,59 @@
-# Super Links Grid pour Wiki.js
+# Super Links Grid for Wiki.js
 
-Bloc personnalisé Wiki.js qui reprend le principe de Links Grid et ajoute des icônes sous forme d'images, plusieurs boutons par carte et un nombre maximal de cartes par ligne.
+A custom Wiki.js block based on Links Grid, with image icons, multiple buttons per card, a maximum number of cards per row, and alignment for an incomplete final row.
 
 ## Installation
 
-Le bloc utilise l'API Lit et le format `.wkblock` décrits dans la [documentation des blocs personnalisés](https://docs.js.wiki/dev/blocks). Il doit être empaqueté avec le code source de la **même version de Wiki.js que votre instance**.
+The block uses the Lit API and `.wkblock` format described in the [custom blocks documentation](https://docs.js.wiki/dev/blocks). Package it using the source code of the **same Wiki.js version as your instance**.
 
-1. Récupérez le code source de votre version de [Wiki.js](https://github.com/Requarks/wiki) et installez les dépendances du répertoire `blocks` selon sa documentation.
-2. Copiez le dossier [`block-super-links-grid`](./block-super-links-grid) de ce projet dans le dossier `blocks` de Wiki.js, à côté de `block-links-grid`.
-3. Dans le dossier `blocks` de Wiki.js, exécutez :
+1. Get the source code for your version of [Wiki.js](https://github.com/Requarks/wiki) and install the dependencies in its `blocks` directory as described in the Wiki.js documentation.
+2. Copy this project's [`block-super-links-grid`](./block-super-links-grid) directory into the Wiki.js `blocks` directory, alongside `block-links-grid`.
+3. In the Wiki.js `blocks` directory, run:
 
    ```sh
    npm run package -- block-super-links-grid
    ```
 
-4. Dans l'administration de Wiki.js, ouvrez **Content Blocks**, puis **Install Block...** et importez `blocks/packages/block-super-links-grid.wkblock`. Activez le bloc si nécessaire.
+4. In the Wiki.js administration area, open **Content Blocks**, then **Install Block...**, and import `blocks/packages/block-super-links-grid.wkblock`. Enable the block if needed.
 
-Le compilateur officiel inclut Lit, le lecteur YAML et les modules partagés de Wiki.js dans le paquet. Le fichier source seul ne peut pas être importé directement depuis l'administration. Les versions de Wiki.js ne proposent pas toutes le même système de blocs : vérifiez que votre version dispose bien du répertoire `blocks` et de la commande de packaging.
+The official packager includes Lit, the YAML parser, and Wiki.js shared modules in the package. The source file alone cannot be imported through the administration interface. Not all Wiki.js versions provide the same block system: check that your version includes the `blocks` directory and the packaging command.
 
-## Utilisation
+To update an existing installation, copy the updated directory, rebuild the package, and import the new version through the administration interface. You may need to reload the page.
 
-Insérez le bloc dans une page Markdown, en conservant le bloc de code YAML :
+The name displayed in the administration area and block picker includes the version, for example `Super Links Grid v1.0.7`. After each change, increment `version` and update `name` to match in the component definition. The block identifier and `::block-super-links-grid` syntax remain unchanged.
+
+To run the tests after copying the directory into Wiki.js:
+
+```sh
+node --test block-super-links-grid/component.test.mjs
+```
+
+## Usage
+
+Insert the block in a Markdown page, retaining the fenced YAML code block:
 
 ````markdown
-::block-super-links-grid{columns="3"}
+::block-super-links-grid{columns="3" alignment="center"}
 ```yaml
-- title: Météo Aéronautique
+- title: Aviation Weather
   url: https://aerometeo.fr/
-  description: Préparation de mission
-  icon: /media/icon
+  description: Mission preparation
+  icon: /media/icon.png
+  iconsize: 50
   color: yellow
 
 - title: Google
   url: https://google.com
-  description: Préparation de mission
+  description: Search the web
   icon: https://example.com/google.png
   color: yellow
 
 - title: Documentation
-  description: Préparation de mission
-  icon: /media/icon
+  description: Mission preparation
+  icon: /media/icon.png
+  buttonLayout: vertical
   buttons:
-    - title: Premiers pas
+    - title: Getting Started
       url: /getting-started
       color: blue
       shape: rectangle
@@ -52,31 +64,34 @@ Insérez le bloc dans une page Markdown, en conservant le bloc de code YAML :
 ::
 ````
 
-Le YAML exige des **espaces**, pas de tabulations pour l'indentation. Un exemple plus complet se trouve dans [`exemple.md`](./exemple.md).
+YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md) for a more complete example.
 
-### Paramètres du bloc
+### Block parameters
 
-| Paramètre | Défaut | Description |
+| Parameter | Default | Description |
 | --- | --- | --- |
-| `columns` | `0` | Nombre maximal de cartes par ligne, de 1 à 100. `0` laisse le navigateur choisir automatiquement. Sur un écran étroit, le nombre peut être inférieur. |
-| `minWidth` | `300px` | Largeur minimale souhaitée d'une carte. Une carte peut être plus étroite si le conteneur lui-même l'est. |
-| `maxWidth` | `1fr` | Largeur maximale d'une colonne, en longueur CSS ou en fraction `fr`. |
-| `maxHeight` | vide | Hauteur maximale de la carte, en longueur CSS. Si son contenu dépasse, la carte défile. |
+| `columns` | `0` | Maximum cards per row, from 1 to 100. `0` chooses automatically. Narrow screens may show fewer cards. |
+| `alignment` | `left` | Align the final incomplete row: `left`, `center`, or `right`. Full rows are unchanged. Alignment is relative to the grid's column tracks, which can occupy less than the available width when `maxWidth` is a fixed size. |
+| `minWidth` | `300px` | Desired minimum card width. A card can be narrower if the container itself is narrower. |
+| `maxWidth` | `1fr` | Maximum column width, as a CSS length or `fr` fraction. |
+| `maxHeight` | empty | Maximum card height, as a CSS length. The card scrolls if its content exceeds this height. |
 
-`minWidth` reste prioritaire sur le nombre de colonnes : si la place manque, moins de cartes sont affichées. `maxWidth` peut limiter la largeur des cartes même lorsque de la place reste disponible.
+`minWidth` takes precedence over the requested number of columns: fewer cards are shown when space is limited. `maxWidth` can limit card width even when space remains available. The default `left` preserves the original automatic card expansion; `center` and `right` reserve empty column tracks so an incomplete row can be aligned.
 
-### Champs d'une carte
+### Card fields
 
-| Champ | Description |
+| Field | Description |
 | --- | --- |
-| `title`, `description` | Texte de la carte. |
-| `url` | Lien facultatif de la carte : chemin Wiki.js, URL HTTP(S), `mailto:` ou `tel:`. Sans lien, les boutons restent utilisables. |
-| `icon` | URL HTTP(S), chemin local comme `/media/icon`, référence `img:/...`, ou nom Iconify comme `mdi:home`. Une URL locale est utilisée telle quelle ; pour un fichier du gestionnaire Wiki.js, utiliser son URL servie, par exemple `/_files/media/icon.png`. L'image est contenue dans un cadre carré, sans déformation. |
-| `image` | Image de couverture facultative, comme dans Links Grid. Un chemin de fichier est résolu vers `/_files/`. |
-| `color` | Nom de couleur Tailwind en minuscules, par exemple `yellow`, `blue`, `red`, `slate`. Colore le bord, les tags et les icônes Iconify. |
-| `tags` | Une chaîne ou une liste de chaînes. |
-| `buttons` | Liste facultative de boutons. |
+| `title`, `description` | Card text. |
+| `url` | Optional card link: a Wiki.js path, HTTP(S) URL, `mailto:` or `tel:`. Buttons remain usable without a card link. |
+| `icon` | HTTP(S) URL, Wiki.js file path such as `/media/icon.png`, `img:/...` reference, or Iconify name such as `mdi:home`. File paths are resolved from the file manager root: `/media/icon.png` becomes `/_files/media/icon.png`. Full URLs and server paths such as `/_files/...` or `/_assets/...` are unchanged. |
+| `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons, the percentage applies to the block's usual icon size because their SVGs do not always have natural dimensions. |
+| `image` | Optional cover image, as in Links Grid. A file path is resolved to `/_files/`. |
+| `color` | Lowercase Tailwind color name, for example `yellow`, `blue`, `red`, or `slate`. Colors the border, tags, and Iconify icons. |
+| `tags` | A string or list of strings. |
+| `buttons` | Optional list of buttons. |
+| `buttonLayout` | Optional per-card button arrangement: `horizontal` (default) places buttons side by side and wraps them when needed; `vertical` stacks them. |
 
-Chaque bouton possède un `title` et une `url` obligatoires, un `color` facultatif et une `shape` facultative : `round` (par défaut, en forme de pilule), `rounded` ou `rectangle`. Sans couleur, le bouton utilise celle de la carte, sinon la couleur principale du wiki. Les boutons sont des liens distincts du lien principal : ils restent indépendants et accessibles au clavier.
+Each button requires a `title` and `url`, and may have a `color` and a `shape`: `round` (the default pill shape), `rounded`, or `rectangle`. Without a color, the button uses the card color or the wiki's primary color. Buttons appear below the description, or below the title if there is no description, aligned with the text rather than the icon. They are separate links from the main card link and remain keyboard accessible.
 
-Les erreurs YAML, URL, couleurs ou formes non reconnues sont signalées dans la page. Les URL de liens acceptent uniquement HTTP(S), `mailto:` et `tel:` ; les images uniquement HTTP(S), y compris les chemins relatifs.
+YAML errors and unrecognized URLs, colors, shapes, button layouts, or alignment values are displayed on the page. Links accept only HTTP(S), `mailto:`, and `tel:` URLs; images accept only HTTP(S), including relative paths.

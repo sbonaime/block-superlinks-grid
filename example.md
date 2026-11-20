@@ -1,44 +1,50 @@
-# Exemple de page Wiki.js
+# Wiki.js page example
 
 ````markdown
-::block-super-links-grid{columns="3" minWidth="240px" maxWidth="1fr"}
+::block-super-links-grid{columns="3" alignment="center" minWidth="240px" maxWidth="1fr"}
 ```yaml
-- title: Météo Aéronautique
+- title: Aviation Weather
   url: https://aerometeo.fr/
-  description: Préparation de mission
-  icon: /media/icon
+  description: Mission preparation
+  icon: /media/icon.png
+  iconsize: 50
   color: yellow
 
 - title: Google
   url: https://google.com
-  description: Recherche
+  description: Search
   icon: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Google_2015_logo.svg/3840px-Google_2015_logo.svg.png?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=thumbnail'
   color: yellow
 
 - title: Documentation
-  description: Préparation de mission
-  icon: /media/icon
+  description: Mission preparation
+  icon: /media/icon.png
+  buttonLayout: vertical
   buttons:
-    - title: button one
+    - title: Button one
       url: /getting-started
       color: blue
       shape: rectangle
-    - title: button two
+    - title: Button two
       url: /guides
       color: red
 
-- title: Ressources
+- title: Resources
   url: /resources
-  description: La carte et ses boutons ont des liens distincts.
+  description: The card and its buttons have separate links.
   icon: 'mdi:book-open-variant'
   color: violet
+  buttonLayout: horizontal
   tags:
-    - Référence
+    - Reference
   buttons:
     - title: Support
       url: https://example.com/support
       color: green
       shape: rounded
+    - title: Guides
+      url: /guides
+      color: blue
 ```
 ::
 ````

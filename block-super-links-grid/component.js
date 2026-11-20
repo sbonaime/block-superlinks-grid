@@ -17,6 +17,8 @@ const colors = {
 }
 
 const shapes = new Set(['round', 'rectangle', 'rounded'])
+const buttonLayouts = new Set(['horizontal', 'vertical'])
+const alignments = new Set(['left', 'center', 'right'])
 const linkProtocols = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 const imageProtocols = new Set(['http:', 'https:'])
 const text = value => value == null ? '' : String(value).trim()
@@ -40,7 +42,8 @@ function iconReference(value) {
   if (/^[a-z0-9-]+:[a-z0-9-]+$/i.test(reference) && !reference.startsWith('img:')) {
     return { iconImage: '', icon: reference }
   }
-  const iconImage = safeUrl(reference.startsWith('img:') ? reference.slice(4) : reference, imageProtocols)
+  const address = safeUrl(reference.startsWith('img:') ? reference.slice(4) : reference, imageProtocols)
+  const iconImage = address ? resolveFilePath(address) : ''
   return { iconImage, icon: '' }
 }
 
@@ -56,8 +59,8 @@ function navigate(event) {
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.0',
-    name: 'Super Links Grid',
+    version: '1.0.7',
+    name: 'Super Links Grid v1.0.7',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
     contentEditor: 'code',
@@ -76,7 +79,8 @@ export class BlockSuperLinksGridElement extends LitElement {
       { name: 'minWidth', type: 'string', label: 'Min Card Width', hint: 'Minimum card width, as a CSS length.', default: '300px' },
       { name: 'maxWidth', type: 'string', label: 'Max Card Width', hint: 'Maximum card width, as a CSS length or fraction.', default: '1fr' },
       { name: 'maxHeight', type: 'string', label: 'Max Card Height', hint: 'Maximum card height, as a CSS length. Leave empty for no limit.', default: '' },
-      { name: 'columns', type: 'number', label: 'Cards per row', hint: 'Maximum cards per row; 0 chooses automatically. Narrow screens may show fewer.', default: 0 }
+      { name: 'columns', type: 'number', label: 'Cards per row', hint: 'Maximum cards per row; 0 chooses automatically. Narrow screens may show fewer.', default: 0 },
+      { name: 'alignment', type: 'select', label: 'Incomplete row alignment', hint: 'Align cards in the last row when it is not full.', options: ['left', 'center', 'right'], default: 'left' }
     ]
   }
 
@@ -85,8 +89,11 @@ export class BlockSuperLinksGridElement extends LitElement {
     maxWidth: { type: String },
     maxHeight: { type: String },
     columns: { type: Number },
+    alignment: { type: String },
     _cards: { state: true },
-    _errors: { state: true }
+    _errors: { state: true },
+    _rowOffset: { state: true },
+    _lastRowStart: { state: true }
   }
 
   static styles = css`
@@ -99,6 +106,7 @@ export class BlockSuperLinksGridElement extends LitElement {
       margin: 0 0 16px;
     }
     .card {
+      position: relative;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -115,18 +123,22 @@ export class BlockSuperLinksGridElement extends LitElement {
       border-color: rgba(0, 0, 0, .5);
       border-left-color: var(--accent, transparent);
     }
-    .main { display: flex; flex-direction: column; flex: 1 0 auto; color: var(--q-primary, #1976d2); text-decoration: none; }
+    .main { display: block; color: var(--q-primary, #1976d2); text-decoration: none; }
+    a.main::after { content: ''; position: absolute; inset: 0; }
     a.main:hover .title { text-decoration: underline; }
     .cover { display: block; width: 100%; min-height: 0; max-height: 200px; object-fit: cover; }
-    .body { display: flex; align-items: center; gap: 14px; padding: .75rem 1rem; min-width: 0; }
+    .body { display: flex; flex: 1 0 auto; align-items: center; gap: 10px; padding: .5rem .75rem; min-width: 0; }
     .icon { display: flex; align-items: center; justify-content: center; flex: 0 0 1.75em; width: 1.75em; height: 1.75em; color: var(--accent, var(--q-primary, #1976d2)); }
     .icon img, .icon svg { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .text { min-width: 0; overflow-wrap: anywhere; }
+    .icon.scaled { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; }
+    .icon.scaled img, .icon.scaled svg { width: 100%; height: auto; max-height: var(--icon-max-height, none); object-fit: contain; }
+    .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .title { font-weight: 500; }
     .description { color: #666; font-size: .8em; }
     :host([dark]) .title { color: var(--color-primary-light, #90caf9); }
     :host([dark]) .description { color: rgba(255, 255, 255, .7); }
-    .tags, .buttons { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 1rem .75rem; }
+    .tags, .buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .buttons.vertical { flex-direction: column; align-items: flex-start; }
     .tag, .button {
       --badge: var(--accent, var(--q-primary, #1976d2));
       padding: 1px 8px;
@@ -139,7 +151,7 @@ export class BlockSuperLinksGridElement extends LitElement {
       text-decoration: none;
       overflow-wrap: anywhere;
     }
-    .button { --badge: var(--button-color, var(--accent, var(--q-primary, #1976d2))); }
+    .button { position: relative; z-index: 1; --badge: var(--button-color, var(--accent, var(--q-primary, #1976d2))); }
     .button.rectangle { border-radius: 0; }
     .button.rounded { border-radius: 4px; }
     .button:hover { background: color-mix(in srgb, var(--badge) 25%, transparent); }
@@ -154,14 +166,56 @@ export class BlockSuperLinksGridElement extends LitElement {
     this.maxWidth = '1fr'
     this.maxHeight = ''
     this.columns = 0
+    this.alignment = 'left'
     this._cards = []
     this._errors = []
+    this._rowOffset = 0
+    this._lastRowStart = 0
+    this._resizeObserver = new ResizeObserver(() => this._updateAlignment())
+    this._observedGrid = null
     this._darkMode = new DarkMode(this)
   }
 
   connectedCallback() {
     super.connectedCallback()
     this._readCards()
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback()
+    this._resizeObserver.disconnect()
+    this._observedGrid = null
+  }
+
+  updated() {
+    const grid = this.renderRoot.querySelector('.grid')
+    if (grid !== this._observedGrid) {
+      this._resizeObserver.disconnect()
+      this._observedGrid = grid
+      if (grid) this._resizeObserver.observe(grid)
+    }
+    this._updateAlignment()
+  }
+
+  _updateAlignment() {
+    const grid = this._observedGrid
+    let offset = 0
+    let start = 0
+    if (grid && (this.alignment === 'center' || this.alignment === 'right')) {
+      const style = getComputedStyle(grid)
+      const widths = style.gridTemplateColumns.split(/\s+/).map(Number.parseFloat)
+      const remainder = this._cards.length % widths.length
+      if (remainder && widths.every(Number.isFinite)) {
+        start = this._cards.length - remainder
+        const gap = Number.parseFloat(style.columnGap) || 0
+        const remainingWidth = widths.slice(remainder).reduce((sum, width) => sum + width + gap, 0)
+        offset = remainingWidth / (this.alignment === 'center' ? 2 : 1)
+      }
+    }
+    if (this._rowOffset !== offset || this._lastRowStart !== start) {
+      this._rowOffset = offset
+      this._lastRowStart = start
+    }
   }
 
   _readCards() {
@@ -192,10 +246,20 @@ export class BlockSuperLinksGridElement extends LitElement {
       if (text(entry.url) && !href) errors.push(`${label}: invalid URL.`)
       const icon = iconReference(entry.icon)
       if (text(entry.icon) && !icon.iconImage && !icon.icon) errors.push(`${label}: invalid icon URL or Iconify name.`)
+      let iconSize = null
+      if (entry.iconsize != null) {
+        if (typeof entry.iconsize === 'number' && Number.isFinite(entry.iconsize) && entry.iconsize > 0) {
+          iconSize = entry.iconsize
+        } else {
+          errors.push(`${label}: iconsize must be a positive number.`)
+        }
+      }
       const image = entry.image ? safeUrl(resolveFilePath(text(entry.image)), imageProtocols) : ''
       if (entry.image && !image) errors.push(`${label}: invalid image URL.`)
       const accent = color(entry.color)
       if (text(entry.color) && !accent) errors.push(`${label}: unknown color "${text(entry.color)}".`)
+      const buttonLayout = text(entry.buttonLayout).toLowerCase() || 'horizontal'
+      if (!buttonLayouts.has(buttonLayout)) errors.push(`${label}: buttonLayout must be horizontal or vertical.`)
       const buttons = []
       if (entry.buttons != null && !Array.isArray(entry.buttons)) {
         errors.push(`${label}: buttons must be a list.`)
@@ -220,7 +284,7 @@ export class BlockSuperLinksGridElement extends LitElement {
         }
       }
       const tags = (Array.isArray(entry.tags) ? entry.tags : [entry.tags]).map(text).filter(Boolean)
-      cards.push({ href, title: text(entry.title), description: text(entry.description), image, ...icon, tags, accent, buttons, svg: '' })
+      cards.push({ href, title: text(entry.title), description: text(entry.description), image, ...icon, iconSize, iconWidth: 0, tags, accent, buttons, buttonLayout: buttonLayouts.has(buttonLayout) ? buttonLayout : 'horizontal', svg: '' })
     })
     this._cards = cards
     this._errors = errors
@@ -234,33 +298,53 @@ export class BlockSuperLinksGridElement extends LitElement {
     if (this._cards === cards) this.requestUpdate()
   }
 
-  _card(card) {
-    const content = html`
-      ${card.image ? html`<img class="cover" src="${card.image}" alt="" />` : nothing}
-      <div class="body">
-        ${card.iconImage || card.icon ? html`<span class="icon">
-          ${card.icon ? (card.svg ? unsafeSVG(card.svg) : nothing) : html`<img src="${card.iconImage}" alt="" />`}
-        </span>` : nothing}
-        <div class="text">
-          ${card.title ? html`<div class="title">${card.title}</div>` : nothing}
-          ${card.description ? html`<div class="description">${card.description}</div>` : nothing}
-        </div>
-      </div>
-      ${card.tags.length ? html`<div class="tags">${card.tags.map(tag => html`<span class="tag">${tag}</span>`)}</div>` : nothing}`
+  _iconLoaded(event, card) {
+    if (card.iconSize !== null && event.currentTarget.naturalWidth) {
+      card.iconWidth = Math.min(event.currentTarget.naturalWidth * (card.iconSize / 100), 1000000)
+      this.requestUpdate()
+    }
+  }
+
+  _card(card, index) {
+    const iconWidth = card.iconSize === null
+      ? undefined
+      : card.icon
+        ? `${Math.min(card.iconSize / 100, 1000000)} * 1.75em`
+        : card.iconWidth ? `${card.iconWidth}px` : undefined
+    const text = html`
+      ${card.title ? html`<div class="title">${card.title}</div>` : nothing}
+      ${card.description ? html`<div class="description">${card.description}</div>` : nothing}`
     return html`
-      <li class="card" style=${styleMap({ '--accent': card.accent || undefined })}>
-        ${card.href
-          ? html`<a class="main" href=${card.href} aria-label=${card.title || card.description ? nothing : card.href} @click=${navigate}>${content}</a>`
-          : html`<div class="main">${content}</div>`}
-        ${card.buttons.length ? html`<div class="buttons">${card.buttons.map(button => html`
-          <a class="button ${button.shape}" style=${styleMap({ '--button-color': button.color || undefined })} href=${button.url} @click=${navigate}>${button.title}</a>
-        `)}</div>` : nothing}
+      <li class="card" style=${styleMap({
+        '--accent': card.accent || undefined,
+        transform: this._rowOffset && index >= this._lastRowStart ? `translateX(${this._rowOffset}px)` : undefined
+      })}>
+        ${card.image ? html`<img class="cover" src="${card.image}" alt="" />` : nothing}
+        <div class="body">
+          ${card.iconImage || card.icon ? html`<span class="icon ${card.iconSize !== null ? 'scaled' : ''}" style=${styleMap({
+            width: card.icon && iconWidth ? `calc(${iconWidth})` : iconWidth,
+            '--icon-max-height': this.maxHeight ? `calc(${this.maxHeight} - 1rem)` : undefined
+          })}>
+            ${card.icon ? (card.svg ? unsafeSVG(card.svg) : nothing) : html`<img src="${card.iconImage}" alt="" @load=${event => this._iconLoaded(event, card)} />`}
+          </span>` : nothing}
+          <div class="text">
+            ${card.href
+              ? html`<a class="main" href=${card.href} aria-label=${card.title || card.description ? nothing : card.href} @click=${navigate}>${text}</a>`
+              : html`<div class="main">${text}</div>`}
+            ${card.buttons.length ? html`<div class="buttons ${card.buttonLayout}">${card.buttons.map(button => html`
+              <a class="button ${button.shape}" style=${styleMap({ '--button-color': button.color || undefined })} href=${button.url} @click=${navigate}>${button.title}</a>
+            `)}</div>` : nothing}
+            ${card.tags.length ? html`<div class="tags">${card.tags.map(tag => html`<span class="tag">${tag}</span>`)}</div>` : nothing}
+          </div>
+        </div>
       </li>`
   }
 
   render() {
     const validColumns = Number.isInteger(this.columns) && this.columns >= 0 && this.columns <= 100
-    const errors = validColumns ? this._errors : [...this._errors, 'Cards per row must be an integer between 0 and 100.']
+    const errors = [...this._errors]
+    if (!validColumns) errors.push('Cards per row must be an integer between 0 and 100.')
+    if (!alignments.has(this.alignment)) errors.push('Incomplete row alignment must be left, center or right.')
     const minWidth = this.minWidth || '300px'
     const maxWidth = this.maxWidth || '1fr'
     const minimum = validColumns && this.columns > 0
@@ -269,9 +353,9 @@ export class BlockSuperLinksGridElement extends LitElement {
     return html`
       ${errors.length ? html`<div class="error" role="alert">${errors.map(error => html`<div>${error}</div>`)}</div>` : nothing}
       ${this._cards.length ? html`<ul class="grid" style=${styleMap({
-        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minimum}), ${maxWidth}))`,
+        gridTemplateColumns: `repeat(${this.alignment === 'center' || this.alignment === 'right' ? 'auto-fill' : 'auto-fit'}, minmax(min(100%, ${minimum}), ${maxWidth}))`,
         '--card-max-height': this.maxHeight || undefined
-      })}>${this._cards.map(card => this._card(card))}</ul>` : nothing}`
+      })}>${this._cards.map((card, index) => this._card(card, index))}</ul>` : nothing}`
   }
 }
 
