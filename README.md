@@ -2,6 +2,8 @@
 
 A custom Wiki.js block based on Links Grid, with image icons, multiple buttons per card, a maximum number of cards per row, and alignment for an incomplete final row.
 
+On hover, cards show a soft background tint using their color, or the wiki's primary color when no color is specified, as well as a shadow. This works in both light and dark modes.
+
 ## Installation
 
 The block uses the Lit API and `.wkblock` format described in the [custom blocks documentation](https://docs.js.wiki/dev/blocks). Package it using the source code of the **same Wiki.js version as your instance**.
@@ -20,9 +22,9 @@ The official packager includes Lit, the YAML parser, and Wiki.js shared modules 
 
 To update an existing installation, copy the updated directory, rebuild the package, and import the new version through the administration interface. You may need to reload the page.
 
-The name displayed in the administration area and block picker includes the version, for example `Super Links Grid v1.0.7`. After each change, increment `version` and update `name` to match in the component definition. The block identifier and `::block-super-links-grid` syntax remain unchanged.
+The name displayed in the administration area and block picker is `Super Links Grid`. Increment `version` in the component definition after each change. The block identifier and `::block-super-links-grid` syntax remain unchanged.
 
-To run the tests after copying the directory into Wiki.js:
+To run the tests with Node.js 26 after copying the directory into Wiki.js:
 
 ```sh
 node --test block-super-links-grid/component.test.mjs

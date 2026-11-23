@@ -8,10 +8,10 @@ globalThis.window = {
 
 const { BlockSuperLinksGridElement } = await import('./component.js')
 
-test('displays the current version in the block name', () => {
+test('displays the block name without the version', () => {
   const definition = BlockSuperLinksGridElement.definition
   assert.equal(definition.block, 'super-links-grid')
-  assert.equal(definition.name, `Super Links Grid v${definition.version}`)
+  assert.equal(definition.name, 'Super Links Grid')
 })
 
 function readCards(source) {

@@ -59,7 +59,7 @@ function navigate(event) {
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.8',
+    version: '1.0.10',
     name: 'Super Links Grid',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
@@ -117,11 +117,22 @@ export class BlockSuperLinksGridElement extends LitElement {
       border-left: 5px solid var(--accent, transparent);
       border-radius: 5px;
       box-shadow: 0 3px 8px rgba(116, 129, 141, .1);
+      transition: box-shadow 0.15s ease;
     }
     :host([dark]) .card {
       background: linear-gradient(#161b22, #0d1117);
       border-color: rgba(0, 0, 0, .5);
       border-left-color: var(--accent, transparent);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+    }
+    .card:hover {
+      background-color: var(--accent, var(--q-primary, #1976d2));
+      background-image: linear-gradient(to bottom, #fff, rgba(255, 255, 255, .95));
+      box-shadow: 0 4px 14px rgba(116, 129, 141, .25);
+    }
+    :host([dark]) .card:hover {
+      background-image: linear-gradient(to bottom, #1e232a, color-mix(in srgb, var(--accent, var(--q-primary, #1976d2)) 10%, #161b22));
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
     }
     .main { display: block; color: var(--q-primary, #1976d2); text-decoration: none; }
     a.main::after { content: ''; position: absolute; inset: 0; }
