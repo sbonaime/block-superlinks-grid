@@ -59,8 +59,8 @@ function navigate(event) {
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.7',
-    name: 'Super Links Grid v1.0.7',
+    version: '1.0.8',
+    name: 'Super Links Grid',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
     contentEditor: 'code',
