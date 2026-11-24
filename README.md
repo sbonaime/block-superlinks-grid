@@ -2,7 +2,7 @@
 
 A custom Wiki.js block based on Links Grid, with image icons, multiple buttons per card, a maximum number of cards per row, and alignment for an incomplete final row.
 
-On hover, cards show a soft background tint using their color, or the wiki's primary color when no color is specified, as well as a shadow. This works in both light and dark modes.
+On hover, cards lift slightly with a smooth transition and show a soft background tint using their color, or the wiki's primary color when no color is specified, as well as a shadow. This works in both light and dark modes.
 
 ## Installation
 
