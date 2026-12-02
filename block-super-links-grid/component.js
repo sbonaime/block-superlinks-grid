@@ -21,6 +21,7 @@ const buttonLayouts = new Set(['horizontal', 'vertical'])
 const alignments = new Set(['left', 'center', 'right'])
 const linkProtocols = new Set(['http:', 'https:', 'mailto:', 'tel:'])
 const imageProtocols = new Set(['http:', 'https:'])
+const emojiPattern = /^(?:\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:[\u{E0020}-\u{E007E}]+\u{E007F})?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*|[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3)$/u
 const text = value => value == null ? '' : String(value).trim()
 const color = value => Object.hasOwn(colors, text(value).toLowerCase())
   ? colors[text(value).toLowerCase()]
@@ -38,13 +39,17 @@ function safeUrl(value, protocols) {
 
 function iconReference(value) {
   const reference = text(value)
-  if (!reference) return { iconImage: '', icon: '' }
+  if (!reference) return { iconImage: '', icon: '', emoji: '' }
+  if (emojiPattern.test(reference)) return { iconImage: '', icon: '', emoji: reference }
+  if (/^mdi-[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(reference)) {
+    return { iconImage: '', icon: `mdi:${reference.slice(4).toLowerCase()}`, emoji: '' }
+  }
   if (/^[a-z0-9-]+:[a-z0-9-]+$/i.test(reference) && !reference.startsWith('img:')) {
-    return { iconImage: '', icon: reference }
+    return { iconImage: '', icon: reference, emoji: '' }
   }
   const address = safeUrl(reference.startsWith('img:') ? reference.slice(4) : reference, imageProtocols)
   const iconImage = address ? resolveFilePath(address) : ''
-  return { iconImage, icon: '' }
+  return { iconImage, icon: '', emoji: '' }
 }
 
 function navigate(event) {
@@ -59,7 +64,7 @@ function navigate(event) {
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.11',
+    version: '1.0.13',
     name: 'Super Links Grid',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
@@ -142,6 +147,7 @@ export class BlockSuperLinksGridElement extends LitElement {
     .body { display: flex; flex: 1 0 auto; align-items: center; gap: 10px; padding: .5rem .75rem; min-width: 0; }
     .icon { display: flex; align-items: center; justify-content: center; flex: 0 0 1.75em; width: 1.75em; height: 1.75em; color: var(--accent, var(--q-primary, #1976d2)); }
     .icon img, .icon svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .emoji { font-size: 1.75em; line-height: 1; }
     .icon.scaled { flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; }
     .icon.scaled img, .icon.scaled svg { width: 100%; height: auto; max-height: var(--icon-max-height, none); object-fit: contain; }
     .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -257,7 +263,7 @@ export class BlockSuperLinksGridElement extends LitElement {
       const href = safeUrl(entry.url, linkProtocols)
       if (text(entry.url) && !href) errors.push(`${label}: invalid URL.`)
       const icon = iconReference(entry.icon)
-      if (text(entry.icon) && !icon.iconImage && !icon.icon) errors.push(`${label}: invalid icon URL or Iconify name.`)
+      if (text(entry.icon) && !icon.iconImage && !icon.icon && !icon.emoji) errors.push(`${label}: invalid icon URL, Iconify name, or emoji.`)
       let iconSize = null
       if (entry.iconsize != null) {
         if (typeof entry.iconsize === 'number' && Number.isFinite(entry.iconsize) && entry.iconsize > 0) {
@@ -320,7 +326,7 @@ export class BlockSuperLinksGridElement extends LitElement {
   _card(card, index) {
     const iconWidth = card.iconSize === null
       ? undefined
-      : card.icon
+      : card.icon || card.emoji
         ? `${Math.min(card.iconSize / 100, 1000000)} * 1.75em`
         : card.iconWidth ? `${card.iconWidth}px` : undefined
     const text = html`
@@ -333,11 +339,11 @@ export class BlockSuperLinksGridElement extends LitElement {
       })}>
         ${card.image ? html`<img class="cover" src="${card.image}" alt="" />` : nothing}
         <div class="body">
-          ${card.iconImage || card.icon ? html`<span class="icon ${card.iconSize !== null ? 'scaled' : ''}" style=${styleMap({
-            width: card.icon && iconWidth ? `calc(${iconWidth})` : iconWidth,
+          ${card.iconImage || card.icon || card.emoji ? html`<span class="icon ${card.iconSize !== null ? 'scaled' : ''}" style=${styleMap({
+            width: (card.icon || card.emoji) && iconWidth ? `calc(${iconWidth})` : iconWidth,
             '--icon-max-height': this.maxHeight ? `calc(${this.maxHeight} - 1rem)` : undefined
-          })}>
-            ${card.icon ? (card.svg ? unsafeSVG(card.svg) : nothing) : html`<img src="${card.iconImage}" alt="" @load=${event => this._iconLoaded(event, card)} />`}
+          })} aria-hidden="true">
+            ${card.emoji ? html`<span class="emoji" style=${styleMap({ fontSize: iconWidth ? `calc(${iconWidth})` : undefined })}>${card.emoji}</span>` : card.icon ? (card.svg ? unsafeSVG(card.svg) : nothing) : html`<img src="${card.iconImage}" alt="" @load=${event => this._iconLoaded(event, card)} />`}
           </span>` : nothing}
           <div class="text">
             ${card.href

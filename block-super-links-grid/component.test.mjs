@@ -50,6 +50,80 @@ test('resolves local image icons through the Wiki.js file route', () => {
   assert.equal(host._cards[7].icon, 'mdi:home')
 })
 
+test('loads mdi-prefixed names through the same Iconify endpoint as colon names', async () => {
+  const host = readCards(`
+- icon: mdi-account-group
+  iconsize: 150
+- icon: 'mdi:account-group'
+- icon: mdi-account-group.png
+- icon: /mdi-account-group
+- icon: img:mdi-account-group
+`)
+  assert.deepEqual(host._errors, [])
+  assert.deepEqual(host._cards.slice(0, 2).map(card => card.icon), ['mdi:account-group', 'mdi:account-group'])
+  assert.deepEqual(host._cards.slice(2).map(card => card.iconImage), [
+    '/_files/mdi-account-group.png', '/_files/mdi-account-group', '/_files/mdi-account-group'
+  ])
+  const previousFetch = globalThis.fetch
+  const requests = []
+  globalThis.fetch = async url => {
+    requests.push(url)
+    return { ok: true, text: async () => '<svg></svg>' }
+  }
+  try {
+    const cards = host._cards.slice(0, 2)
+    let updated = false
+    await BlockSuperLinksGridElement.prototype._loadIcons.call({
+      _cards: cards,
+      requestUpdate: () => { updated = true }
+    }, cards)
+    assert.deepEqual(requests, ['/_icons/mdi/account-group.svg'])
+    assert.deepEqual(cards.map(card => card.svg), ['<svg></svg>', '<svg></svg>'])
+    assert.equal(updated, true)
+    const rendered = BlockSuperLinksGridElement.prototype._card.call(
+      { _rowOffset: 0, maxHeight: '' }, cards[0], 0
+    )
+    const icon = rendered.values.find(value => value?.strings?.join('').includes('class="icon '))
+    assert.equal(icon.values[1].values[0].width, 'calc(1.5 * 1.75em)')
+  } finally {
+    globalThis.fetch = previousFetch
+  }
+})
+
+test('renders emoji icons without resolving them as files or fetching Iconify icons', async () => {
+  const host = readCards(`
+- title: Mail
+  icon: 📨
+  iconsize: 200
+- icon: 👩🏽‍💻
+- icon: 🇫🇷
+- icon: '1️⃣'
+- icon: /media/📨.png
+- icon: 'mdi:home'
+`)
+  assert.deepEqual(host._errors, [])
+  assert.deepEqual(host._cards.map(card => card.emoji), ['📨', '👩🏽‍💻', '🇫🇷', '1️⃣', '', ''])
+  assert.equal(host._cards[4].iconImage, '/_files/media/📨.png')
+  assert.equal(host._cards[5].icon, 'mdi:home')
+
+  const emojiCard = host._cards[0]
+  const rendered = BlockSuperLinksGridElement.prototype._card.call(
+    { _rowOffset: 0, maxHeight: '' }, emojiCard, 0
+  )
+  const icon = rendered.values.find(value => value?.strings?.join('').includes('class="icon '))
+  const emoji = icon.values.find(value => value?.strings?.join('').includes('class="emoji"'))
+  assert.equal(emoji.values[1], '📨')
+  assert.equal(emoji.values[0].values[0].fontSize, 'calc(2 * 1.75em)')
+
+  let updated = false
+  const cards = [emojiCard]
+  await BlockSuperLinksGridElement.prototype._loadIcons.call({
+    _cards: cards,
+    requestUpdate: () => { updated = true }
+  }, cards)
+  assert.equal(updated, true)
+})
+
 test('rejects unsafe image protocols and preserves the cover image', () => {
   const host = readCards(`
 - icon: 'javascript:alert(1)'

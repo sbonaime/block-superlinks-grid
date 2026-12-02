@@ -86,8 +86,8 @@ YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md)
 | --- | --- |
 | `title`, `description` | Card text. |
 | `url` | Optional card link: a Wiki.js path, HTTP(S) URL, `mailto:` or `tel:`. Buttons remain usable without a card link. |
-| `icon` | HTTP(S) URL, Wiki.js file path such as `/media/icon.png`, `img:/...` reference, or Iconify name such as `mdi:home`. File paths are resolved from the file manager root: `/media/icon.png` becomes `/_files/media/icon.png`. Full URLs and server paths such as `/_files/...` or `/_assets/...` are unchanged. |
-| `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons, the percentage applies to the block's usual icon size because their SVGs do not always have natural dimensions. |
+| `icon` | Emoji such as `📨`, an MDI name such as `mdi-account-group`, an Iconify name such as `mdi:home`, an HTTP(S) URL, a Wiki.js file path such as `/media/icon.png`, or an `img:/...` reference. MDI names use the same icon source as their `mdi:account-group` equivalent. File paths are resolved from the file manager root: `/media/icon.png` becomes `/_files/media/icon.png`. Full URLs and server paths such as `/_files/...` or `/_assets/...` are unchanged. For a file named like an MDI icon without an extension, use a leading `/` or `img:`. |
+| `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons and emoji, the percentage applies to the block's usual icon size. |
 | `image` | Optional cover image, as in Links Grid. A file path is resolved to `/_files/`. |
 | `color` | Lowercase Tailwind color name, for example `yellow`, `blue`, `red`, or `slate`. Colors the border, tags, and Iconify icons. |
 | `tags` | A string or list of strings. |

@@ -45,6 +45,16 @@
     - title: Guides
       url: /guides
       color: blue
+
+- title: Contact
+  url: /contact
+  icon: 📨
+  iconsize: 100
+
+- title: Team
+  url: /team
+  icon: mdi-account-group
+  color: blue
 ```
 ::
 ````
