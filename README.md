@@ -35,7 +35,7 @@ node --test block-super-links-grid/component.test.mjs
 Insert the block in a Markdown page, retaining the fenced YAML code block:
 
 ````markdown
-::block-super-links-grid{columns="3" alignment="center"}
+::block-super-links-grid{columns="3" alignment="center" cardSize="2"}
 ```yaml
 - title: Aviation Weather
   url: https://aerometeo.fr/
@@ -52,7 +52,9 @@ Insert the block in a Markdown page, retaining the fenced YAML code block:
 
 - title: Documentation
   description: Mission preparation
-  icon: /media/icon.png
+  icon: 'mdi:book-open-variant'
+  icon_color: red
+  color: blue
   buttonLayout: vertical
   buttons:
     - title: Getting Started
@@ -77,8 +79,9 @@ YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md)
 | `minWidth` | `300px` | Desired minimum card width. A card can be narrower if the container itself is narrower. |
 | `maxWidth` | `1fr` | Maximum column width, as a CSS length or `fr` fraction. |
 | `maxHeight` | empty | Maximum card height, as a CSS length. The card scrolls if its content exceeds this height. |
+| `cardSize` | `1` | Card size level from 1 to 5; fractional values are supported. Each level adds 25% to the base size, so `5` doubles it. Scales the minimum card width, text, icons, cover height and spacing. |
 
-`minWidth` takes precedence over the requested number of columns: fewer cards are shown when space is limited. `maxWidth` can limit card width even when space remains available. The default `left` preserves the original automatic card expansion; `center` and `right` reserve empty column tracks so an incomplete row can be aligned.
+`minWidth` takes precedence over the requested number of columns: fewer cards are shown when space is limited. `cardSize` scales `minWidth`, but cards can still be narrower on small screens. `maxWidth` can limit card width even when space remains available, and `maxHeight` remains an explicit limit on card height. The default `left` preserves the original automatic card expansion; `center` and `right` reserve empty column tracks so an incomplete row can be aligned.
 
 ### Card fields
 
@@ -88,12 +91,13 @@ YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md)
 | `url` | Optional card link: a Wiki.js path, HTTP(S) URL, `mailto:` or `tel:`. Buttons remain usable without a card link. |
 | `icon` | Emoji such as `📨`, an MDI name such as `mdi-account-group`, an Iconify name such as `mdi:home`, an HTTP(S) URL, a Wiki.js file path such as `/media/icon.png`, or an `img:/...` reference. MDI names use the same icon source as their `mdi:account-group` equivalent. File paths are resolved from the file manager root: `/media/icon.png` becomes `/_files/media/icon.png`. Full URLs and server paths such as `/_files/...` or `/_assets/...` are unchanged. For a file named like an MDI icon without an extension, use a leading `/` or `img:`. |
 | `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons and emoji, the percentage applies to the block's usual icon size. |
+| `icon_color` | Optional Tailwind color name, e.g. `red` or `blue`, for an MDI or Iconify icon that uses `currentColor`. Overrides the icon's card `color` without changing the border, tags, or buttons. If omitted, the icon uses the card color or the wiki's primary color. Image icons, emoji, and colors built into multicolor icons are not recolored. |
 | `image` | Optional cover image, as in Links Grid. A file path is resolved to `/_files/`. |
-| `color` | Lowercase Tailwind color name, for example `yellow`, `blue`, `red`, or `slate`. Colors the border, tags, and Iconify icons. |
+| `color` | Lowercase Tailwind color name, for example `yellow`, `blue`, `red`, or `slate`. Colors the border, tags, and Iconify icons unless `icon_color` overrides the icon color. |
 | `tags` | A string or list of strings. |
 | `buttons` | Optional list of buttons. |
 | `buttonLayout` | Optional per-card button arrangement: `horizontal` (default) places buttons side by side and wraps them when needed; `vertical` stacks them. |
 
 Each button requires a `title` and `url`, and may have a `color` and a `shape`: `round` (the default pill shape), `rounded`, or `rectangle`. Without a color, the button uses the card color or the wiki's primary color. Buttons appear below the description, or below the title if there is no description, aligned with the text rather than the icon. They are separate links from the main card link and remain keyboard accessible.
 
-YAML errors and unrecognized URLs, colors, shapes, button layouts, or alignment values are displayed on the page. Links accept only HTTP(S), `mailto:`, and `tel:` URLs; images accept only HTTP(S), including relative paths.
+YAML errors and unrecognized URLs, colors, shapes, button layouts, alignment values, or card sizes are displayed on the page. Links accept only HTTP(S), `mailto:`, and `tel:` URLs; images accept only HTTP(S), including relative paths.

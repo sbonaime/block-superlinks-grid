@@ -1,7 +1,7 @@
 # Wiki.js page example
 
 ````markdown
-::block-super-links-grid{columns="3" alignment="center" minWidth="240px" maxWidth="1fr"}
+::block-super-links-grid{columns="3" alignment="center" minWidth="240px" maxWidth="1fr" cardSize="2"}
 ```yaml
 - title: Aviation Weather
   url: https://aerometeo.fr/
@@ -34,6 +34,7 @@
   description: The card and its buttons have separate links.
   icon: 'mdi:book-open-variant'
   color: violet
+  icon_color: yellow
   buttonLayout: horizontal
   tags:
     - Reference

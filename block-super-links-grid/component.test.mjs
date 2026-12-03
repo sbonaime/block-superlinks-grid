@@ -136,6 +136,31 @@ test('rejects unsafe image protocols and preserves the cover image', () => {
   assert.equal(host._errors.length, 2)
 })
 
+test('sets an independent icon color and reports unknown colors', () => {
+  const host = readCards(`
+- icon: 'mdi:home'
+  color: blue
+  icon_color: red
+- icon: 'mdi:home'
+  color: green
+- icon: 'mdi:home'
+  color: blue
+  icon_color: not-a-color
+- icon: /photo.png
+  icon_color: red
+`)
+  assert.deepEqual(host._errors, ['Card 3: unknown icon color "not-a-color".'])
+  assert.deepEqual(host._cards.map(card => card.iconColor), ['#ef4444', '', '', '#ef4444'])
+  assert.deepEqual(host._cards.map(card => card.accent), ['#3b82f6', '#22c55e', '#3b82f6', ''])
+  const iconStyles = host._cards.map(card => {
+    const rendered = BlockSuperLinksGridElement.prototype._card.call(
+      { _rowOffset: 0, maxHeight: '' }, card, 0
+    )
+    return rendered.values.find(value => value?.strings?.join('').includes('class="icon ')).values[1].values[0]
+  })
+  assert.deepEqual(iconStyles.map(style => style['--icon-color']), ['#ef4444', undefined, undefined, undefined])
+})
+
 test('parses button layouts per card and reports unknown values', () => {
   const host = readCards(`
 - title: Default
@@ -200,6 +225,7 @@ test('aligns only an incomplete final row within the grid tracks', () => {
     gridTemplateColumns: '100px 100px 100px',
     columnGap: '8px'
   })
+
   try {
     const host = {
       _observedGrid: {},
@@ -223,5 +249,44 @@ test('aligns only an incomplete final row within the grid tracks', () => {
     assert.equal(host._rowOffset, 0)
   } finally {
     globalThis.getComputedStyle = previous
+  }
+})
+
+test('scales the grid and card content while preserving the default size', () => {
+  const card = readCards('- title: Example\n  icon: /photo.png\n  iconsize: 100')._cards[0]
+  card.iconWidth = 160
+  for (const [size, scale] of [[1, 1], [2, 1.25], [2.5, 1.375], [5, 2]]) {
+    const host = {
+      columns: 3, alignment: 'center', cardSize: size,
+      minWidth: '300px', maxWidth: '1fr', maxHeight: '500px',
+      _cards: [card], _errors: [], _rowOffset: 0,
+      _card: BlockSuperLinksGridElement.prototype._card
+    }
+    const result = BlockSuperLinksGridElement.prototype.render.call(host)
+    const grid = result.values[1]
+    const styles = grid.values[0].values[0]
+    const minimum = scale === 1 ? '300px' : `calc(300px * ${scale})`
+    assert.equal(styles.gridTemplateColumns, `repeat(auto-fill, minmax(min(100%, max(${minimum}, calc(${100 / 3}% - ${1 / 3}rem))), 1fr))`)
+    assert.equal(styles['--card-font-size'], `${scale}em`)
+    assert.equal(styles['--cover-max-height'], `${200 * scale}px`)
+    assert.equal(styles['--body-padding'], `${0.5 * scale}rem ${0.75 * scale}rem`)
+    assert.equal(styles['--card-max-height'], '500px')
+    const renderedCard = grid.values[1][0]
+    const icon = renderedCard.values.find(value => value?.strings?.join('').includes('class="icon '))
+    assert.equal(icon.values[1].values[0].width, `${160 * scale}px`)
+    assert.equal(icon.values[1].values[0]['--icon-max-height'], `calc(500px - ${scale}rem)`)
+  }
+})
+
+test('reports invalid card sizes and retains the default scale', () => {
+  for (const size of [0, 6, NaN, Infinity]) {
+    const host = {
+      columns: 0, alignment: 'left', cardSize: size, minWidth: '300px',
+      maxWidth: '1fr', maxHeight: '', _cards: [{}], _errors: [],
+      _card: () => null
+    }
+    const result = BlockSuperLinksGridElement.prototype.render.call(host)
+    assert.equal(result.values[0].values[0][0].values[0], 'Card size must be a number between 1 and 5.')
+    assert.equal(result.values[1].values[0].values[0]['--card-font-size'], '1em')
   }
 })
