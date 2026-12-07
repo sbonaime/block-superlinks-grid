@@ -93,11 +93,44 @@ YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md)
 | `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons and emoji, the percentage applies to the block's usual icon size. |
 | `icon_color` | Optional Tailwind color name, e.g. `red` or `blue`, for an MDI or Iconify icon that uses `currentColor`. Overrides the icon's card `color` without changing the border, tags, or buttons. If omitted, the icon uses the card color or the wiki's primary color. Image icons, emoji, and colors built into multicolor icons are not recolored. |
 | `image` | Optional cover image, as in Links Grid. A file path is resolved to `/_files/`. |
-| `color` | Lowercase Tailwind color name, for example `yellow`, `blue`, `red`, or `slate`. Colors the border, tags, and Iconify icons unless `icon_color` overrides the icon color. |
+| `color` | Supported color name from the palette below. Colors the border, tags, and Iconify icons unless `icon_color` overrides the icon color. |
 | `tags` | A string or list of strings. |
 | `buttons` | Optional list of buttons. |
 | `buttonLayout` | Optional per-card button arrangement: `horizontal` (default) places buttons side by side and wraps them when needed; `vertical` stacks them. |
 
 Each button requires a `title` and `url`, and may have a `color` and a `shape`: `round` (the default pill shape), `rounded`, or `rectangle`. Without a color, the button uses the card color or the wiki's primary color. Buttons appear below the description, or below the title if there is no description, aligned with the text rather than the icon. They are separate links from the main card link and remain keyboard accessible.
+
+#### Available colors
+
+Use any of these color names for a card's `color`, an `icon_color`, or a button's `color`. The hex values show the exact color used by the block.
+
+| Color | Hex |
+| --- | --- |
+| red | `#ef4444` |
+| orange | `#f97316` |
+| amber | `#f59e0b` |
+| yellow | `#eab308` |
+| lime | `#84cc16` |
+| green | `#22c55e` |
+| emerald | `#10b981` |
+| teal | `#14b8a6` |
+| cyan | `#06b6d4` |
+| sky | `#0ea5e9` |
+| blue | `#3b82f6` |
+| indigo | `#6366f1` |
+| violet | `#8b5cf6` |
+| purple | `#a855f7` |
+| fuchsia | `#d946ef` |
+| pink | `#ec4899` |
+| rose | `#f43f5e` |
+| slate | `#64748b` |
+| gray | `#6b7280` |
+| zinc | `#71717a` |
+| neutral | `#737373` |
+| stone | `#78716c` |
+| mauve | `#79707c` |
+| olive | `#787c5d` |
+| mist | `#707c80` |
+| taupe | `#80736e` |
 
 YAML errors and unrecognized URLs, colors, shapes, button layouts, alignment values, or card sizes are displayed on the page. Links accept only HTTP(S), `mailto:`, and `tel:` URLs; images accept only HTTP(S), including relative paths.
