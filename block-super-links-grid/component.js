@@ -64,21 +64,37 @@ function navigate(event) {
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.15',
+    version: '1.0.16',
     name: 'Super Links Grid',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
     contentEditor: 'code',
     template: `\`\`\`yaml
 - title: Getting Started
-  url: /getting-started
   description: Your first steps.
+  url: /getting-started
   icon: 'mdi:rocket-launch-outline'
+  iconsize: 50
+  icon_color: red
+  image: /media/getting-started.png
   color: blue
+  tags:
+    - guide
+    - onboarding
+  buttonLayout: vertical # horizontal or vertical
   buttons:
+    - title: Quick Start
+      url: /quick-start
+      color: blue
+      shape: round # round, rounded, or rectangle
     - title: Guides
       url: /guides
-      color: blue
+      color: green
+      shape: rounded
+    - title: Reference
+      url: /reference
+      color: purple
+      shape: rectangle
 \`\`\``,
     props: [
       { name: 'minWidth', type: 'string', label: 'Min Card Width', hint: 'Minimum card width, as a CSS length.', default: '300px' },
