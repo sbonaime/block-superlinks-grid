@@ -14,6 +14,46 @@ test('displays the block name without the version', () => {
   assert.equal(definition.name, 'Super Links Grid')
 })
 
+function findTemplates(value) {
+  if (Array.isArray(value)) return value.flatMap(findTemplates)
+  if (!value || typeof value !== 'object') return []
+  const nested = value.values?.flatMap(findTemplates) ?? []
+  return [...(value.strings ? [value] : []), ...nested]
+}
+
+test('renders safe inline Markdown in descriptions', () => {
+  const card = {
+    href: '/item',
+    title: 'Example',
+    description: '**Bold** *italic* `code` [guide](/guide) <script>alert(1)</script> [unsafe](javascript:alert(1))',
+    image: '',
+    iconImage: '',
+    icon: '',
+    emoji: '',
+    iconSize: null,
+    iconColor: '',
+    iconWidth: 0,
+    accent: '',
+    buttons: [],
+    buttonLayout: 'horizontal',
+    tags: []
+  }
+  const rendered = BlockSuperLinksGridElement.prototype._card.call(
+    { _rowOffset: 0, maxHeight: '' }, card, 0
+  )
+  const templates = findTemplates(rendered)
+  const markup = templates.map(template => template.strings.join('')).join('')
+
+  assert.match(markup, /<strong>/)
+  assert.match(markup, /<em>/)
+  assert.match(markup, /<code>/)
+  assert.equal(templates.filter(template => template.strings.join('').includes('<a href=')).length, 1)
+  assert.doesNotMatch(markup, /<script>/)
+  assert.ok(templates.flatMap(template => template.values).some(
+    value => typeof value === 'string' && value.includes('<script>alert(1)</script>')
+  ))
+})
+
 function readCards(source) {
   const host = {
     querySelector: () => ({ textContent: source }),

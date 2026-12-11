@@ -61,17 +61,41 @@ function navigate(event) {
   }
 }
 
+function inlineMarkdown(value) {
+  const source = text(value)
+  const syntax = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|`([^`\n]+)`|\*([^*\n]+)\*|_([^_\n]+)_/g
+  const parts = []
+  let position = 0
+  for (const match of source.matchAll(syntax)) {
+    const [token, label, address, strongAsterisk, strongUnderscore, code, emphasisAsterisk, emphasisUnderscore] = match
+    parts.push(source.slice(position, match.index))
+    if (label !== undefined) {
+      const href = safeUrl(address, linkProtocols)
+      parts.push(href ? html`<a href=${href} @click=${navigate}>${label}</a>` : token)
+    } else if (strongAsterisk !== undefined || strongUnderscore !== undefined) {
+      parts.push(html`<strong>${strongAsterisk ?? strongUnderscore}</strong>`)
+    } else if (code !== undefined) {
+      parts.push(html`<code>${code}</code>`)
+    } else {
+      parts.push(html`<em>${emphasisAsterisk ?? emphasisUnderscore}</em>`)
+    }
+    position = match.index + token.length
+  }
+  parts.push(source.slice(position))
+  return parts
+}
+
 export class BlockSuperLinksGridElement extends LitElement {
   static definition = {
     block: 'super-links-grid',
-    version: '1.0.16',
+    version: '1.0.17',
     name: 'Super Links Grid',
     description: 'A grid of links with image icons and multiple buttons per card.',
     icon: 'grid',
     contentEditor: 'code',
     template: `\`\`\`yaml
 - title: Getting Started
-  description: Your first steps.
+  description: '**Your first steps** in *Wiki.js*. [Open the guide](/getting-started).'
   url: /getting-started
   icon: 'mdi:rocket-launch-outline'
   iconsize: 50
@@ -171,7 +195,8 @@ export class BlockSuperLinksGridElement extends LitElement {
     .icon.scaled img, .icon.scaled svg { width: 100%; height: auto; max-height: var(--icon-max-height, none); object-fit: contain; }
     .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .title { font-weight: 500; }
-    .description { color: #666; font-size: .8em; }
+    .description { color: #666; font-size: .8em; white-space: pre-line; }
+    .description a { position: relative; z-index: 1; }
     :host([dark]) .title { color: var(--color-primary-light, #90caf9); }
     :host([dark]) .description { color: rgba(255, 255, 255, .7); }
     .tags, .buttons { display: flex; flex-wrap: wrap; gap: var(--badge-gap, 4px); margin-top: var(--badge-margin, 6px); }
@@ -351,9 +376,6 @@ export class BlockSuperLinksGridElement extends LitElement {
       : card.icon || card.emoji
         ? `${Math.min(card.iconSize / 100, 1000000)} * 1.75em`
         : card.iconWidth ? `${card.iconWidth * scale}px` : undefined
-    const text = html`
-      ${card.title ? html`<div class="title">${card.title}</div>` : nothing}
-      ${card.description ? html`<div class="description">${card.description}</div>` : nothing}`
     return html`
       <li class="card" style=${styleMap({
         '--accent': card.accent || undefined,
@@ -370,8 +392,9 @@ export class BlockSuperLinksGridElement extends LitElement {
           </span>` : nothing}
           <div class="text">
             ${card.href
-              ? html`<a class="main" href=${card.href} aria-label=${card.title || card.description ? nothing : card.href} @click=${navigate}>${text}</a>`
-              : html`<div class="main">${text}</div>`}
+              ? html`<a class="main" href=${card.href} aria-label=${card.title ? nothing : card.description || card.href} @click=${navigate}>${card.title ? html`<div class="title">${card.title}</div>` : nothing}</a>`
+              : card.title ? html`<div class="main"><div class="title">${card.title}</div></div>` : nothing}
+            ${card.description ? html`<div class="description">${inlineMarkdown(card.description)}</div>` : nothing}
             ${card.buttons.length ? html`<div class="buttons ${card.buttonLayout}">${card.buttons.map(button => html`
               <a class="button ${button.shape}" style=${styleMap({ '--button-color': button.color || undefined })} href=${button.url} @click=${navigate}>${button.title}</a>
             `)}</div>` : nothing}

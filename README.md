@@ -39,7 +39,7 @@ Insert the block in a Markdown page, retaining the fenced YAML code block:
 ```yaml
 - title: Aviation Weather
   url: https://aerometeo.fr/
-  description: Mission preparation
+  description: "**Mission prep** — check the [weather](https://aerometeo.fr/)."
   icon: /media/icon.png
   iconsize: 50
   color: yellow
@@ -87,7 +87,7 @@ YAML indentation requires **spaces**, not tabs. See [`example.md`](./example.md)
 
 | Field | Description |
 | --- | --- |
-| `title`, `description` | Card text. |
+| `title`, `description` | Card text. Descriptions support inline Markdown for **bold**, *italic*, `code`, and `[links](/page)`. Link destinations use the same safe URL rules as card links. Raw HTML is displayed as text, not rendered. |
 | `url` | Optional card link: a Wiki.js path, HTTP(S) URL, `mailto:` or `tel:`. Buttons remain usable without a card link. |
 | `icon` | Emoji such as `📨`, an MDI name such as `mdi-account-group`, an Iconify name such as `mdi:home`, an HTTP(S) URL, a Wiki.js file path such as `/media/icon.png`, or an `img:/...` reference. MDI names use the same icon source as their `mdi:account-group` equivalent. File paths are resolved from the file manager root: `/media/icon.png` becomes `/_files/media/icon.png`. Full URLs and server paths such as `/_files/...` or `/_assets/...` are unchanged. For a file named like an MDI icon without an extension, use a leading `/` or `img:`. |
 | `iconsize` | Optional positive percentage for each card: `100` is the image's natural size, `50` is half, and `200` is double. Aspect ratio is preserved and the image is reduced as needed to fit the card. Without this field, the previous default size is preserved. For Iconify icons and emoji, the percentage applies to the block's usual icon size. |
